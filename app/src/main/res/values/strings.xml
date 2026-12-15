@@ -1,2 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">BLACK AI</string></resources>
+<resources>
+    <string name="app_name">BLACK AI</string>
+    <string name="accessibility_service_description">BLACK AI-কে আপনার স্পষ্ট নির্দেশে অন্য অ্যাপে সাধারণ নেভিগেশন, স্ক্রল ও দৃশ্যমান বোতাম চাপার অনুমতি দিন।</string>
+</resources>
