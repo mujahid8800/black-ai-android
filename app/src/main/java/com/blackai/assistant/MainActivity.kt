@@ -37,14 +37,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         speaker = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                val result = speaker?.setLanguage(Locale("bn", "BD"))
-                if (result == TextToSpeech.LANG_MISSING_DATA ||
-                    result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    speaker?.language = Locale("bn", "IN")
+                val primaryLanguage = speaker?.setLanguage(Locale("bn", "BD"))
+                if (primaryLanguage == TextToSpeech.LANG_MISSING_DATA ||
+                    primaryLanguage == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    speaker?.setLanguage(Locale("bn", "IN"))
                 }
-                speaker?.setSpeechRate(0.88f)
+                // Use a natural speaking pace and pitch for clearer Bengali speech.
+                speaker?.setSpeechRate(1.0f)
+                speaker?.setPitch(1.0f)
                 speaker?.speak(
-                    "আমি ব্ল্যাক এ আই। তোমার ব্যক্তিগত এ আই সহকারী। স্বাগতম।",
+                    "আমি ব্ল্যাক এআই, তোমার ব্যক্তিগত এআই সহকারী। স্বাগতম।",
                     TextToSpeech.QUEUE_FLUSH, null, "black-ai-welcome"
                 )
             }
