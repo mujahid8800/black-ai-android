@@ -1,8 +1,15 @@
 package com.blackai.assistant
 
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -12,17 +19,44 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private var speaker: TextToSpeech? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        speaker = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val result = speaker?.setLanguage(Locale("bn", "BD"))
+                if (result == TextToSpeech.LANG_MISSING_DATA ||
+                    result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    speaker?.language = Locale("bn", "IN")
+                }
+                speaker?.setSpeechRate(0.88f)
+                speaker?.speak(
+                    "আমি ব্ল্যাক এ আই। তোমার ব্যক্তিগত এ আই সহকারী। স্বাগতম।",
+                    TextToSpeech.QUEUE_FLUSH, null, "black-ai-welcome"
+                )
+            }
+        }
         setContent { BlackAiApp() }
+    }
+
+    override fun onDestroy() {
+        speaker?.stop()
+        speaker?.shutdown()
+        speaker = null
+        super.onDestroy()
     }
 }
 
@@ -33,71 +67,144 @@ private val Violet = Color(0xFF8B5CF6)
 
 @Composable
 fun BlackAiApp() {
+    var showIntro by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf("") }
+
     MaterialTheme {
         Surface(Modifier.fillMaxSize(), color = Night) {
-            Column(
-                Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text("BLACK AI", color = Color.White, fontSize = 27.sp,
-                    fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp)
-                Text("YOUR PERSONAL AI ASSISTANT", color = Cyan,
-                    fontSize = 10.sp, letterSpacing = 2.sp)
-                Spacer(Modifier.weight(1f))
-                AiOrb()
-                Spacer(Modifier.height(34.dp))
-                Text("আমি BLACK AI", color = Color.White, fontSize = 25.sp,
-                    fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text("তোমার ব্যক্তিগত AI সহকারী।", color = Color(0xFFB8C2D6), fontSize = 16.sp)
-                Text("অনলাইন ও অফলাইন সহায়তার প্রস্তুতি চলছে",
-                    color = Color(0xFF77839A), fontSize = 12.sp)
-                Spacer(Modifier.weight(1f))
-                Row(
-                    Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(24.dp))
-                        .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            if (showIntro) {
+                BlackAiIntro(onFinished = { showIntro = false })
+            } else {
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    BasicTextField(
-                        value = message, onValueChange = { message = it },
-                        modifier = Modifier.weight(1f), singleLine = true,
-                        textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-                        decorationBox = { inner ->
-                            Box {
-                                if (message.isEmpty()) Text("এখানে লিখে কথা বলো…", color = Color(0xFF77839A))
-                                inner()
+                    Text("BLACK AI", color = Color.White, fontSize = 27.sp,
+                        fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp)
+                    Text("YOUR PERSONAL AI ASSISTANT", color = Cyan,
+                        fontSize = 10.sp, letterSpacing = 2.sp)
+                    Spacer(Modifier.height(38.dp))
+                    AiOrb()
+                    Spacer(Modifier.height(28.dp))
+                    Text("আমি BLACK AI", color = Color.White, fontSize = 25.sp,
+                        fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("তোমার ব্যক্তিগত AI সহকারী।", color = Color(0xFFB8C2D6), fontSize = 16.sp)
+                    Text("অনলাইন ও অফলাইন সহায়তা", color = Color(0xFF77839A), fontSize = 12.sp)
+                    Spacer(Modifier.weight(1f))
+                    Row(
+                        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(24.dp))
+                            .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BasicTextField(
+                            value = message, onValueChange = { message = it },
+                            modifier = Modifier.weight(1f), singleLine = true,
+                            textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+                            decorationBox = { inner ->
+                                Box {
+                                    if (message.isEmpty()) Text("এখানে লিখে কথা বলো…", color = Color(0xFF77839A))
+                                    inner()
+                                }
                             }
-                        }
-                    )
-                    Button(
-                        onClick = { message = "" },
-                        colors = ButtonDefaults.buttonColors(containerColor = Violet),
-                        shape = CircleShape
-                    ) { Text("➤", color = Color.White, fontSize = 18.sp) }
+                        )
+                        Button(
+                            onClick = { message = "" },
+                            colors = ButtonDefaults.buttonColors(containerColor = Violet),
+                            shape = CircleShape
+                        ) { Text("➤", color = Color.White, fontSize = 18.sp) }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("ভয়েস ও AI চ্যাট ফিচার যুক্ত করার কাজ চলছে",
+                        color = Color(0xFF667085), fontSize = 10.sp)
+                    Spacer(Modifier.height(24.dp))
+                    Text("DEVELOPED BY", color = Cyan, fontSize = 9.sp, letterSpacing = 2.sp)
+                    Text("MD MOJAHIDUL ISLAM MUJAHID",
+                        color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("CEO • BLACK CYBER SECURITY BANGLADESH TEAM",
+                        color = Color(0xFF8B9AB5), fontSize = 8.sp)
                 }
-                Spacer(Modifier.height(14.dp))
-                Text("প্রাথমিক ডিজাইন • AI সংযোগ এখনো যুক্ত হয়নি",
-                    color = Color(0xFF667085), fontSize = 10.sp)
-                Spacer(Modifier.height(18.dp))
-                Text("DEVELOPED BY",
-                    color = Cyan, fontSize = 9.sp, letterSpacing = 2.sp)
-                Text("MD MOJAHIDUL ISLAM MUJAHID",
-                    color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("CEO • BLACK CYBER SECURITY BANGLADESH TEAM",
-                    color = Color(0xFF8B9AB5), fontSize = 8.sp)
             }
         }
     }
 }
 
 @Composable
+private fun BlackAiIntro(onFinished: () -> Unit) {
+    LaunchedEffect(Unit) {
+        delay(3600)
+        onFinished()
+    }
+    val transition = rememberInfiniteTransition(label = "intro-orb")
+    val rotation by transition.animateFloat(
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(7000, easing = FastOutSlowInEasing),
+            RepeatMode.Restart), label = "rotation"
+    )
+    val pulse by transition.animateFloat(
+        initialValue = 0.94f, targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(tween(1500), RepeatMode.Reverse),
+        label = "pulse"
+    )
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("BLACK AI", color = Color.White, fontSize = 34.sp,
+            fontWeight = FontWeight.ExtraBold, letterSpacing = 7.sp)
+        Spacer(Modifier.height(10.dp))
+        Text("YOUR PERSONAL AI ASSISTANT", color = Cyan,
+            fontSize = 12.sp, letterSpacing = 3.sp)
+        Spacer(Modifier.height(76.dp))
+        Box(
+            Modifier.size(250.dp).graphicsLayer {
+                scaleX = pulse
+                scaleY = pulse
+                rotationZ = rotation
+                rotationX = 16f
+                rotationY = -12f
+            }.shadow(34.dp, CircleShape)
+                .background(
+                    Brush.sweepGradient(listOf(Cyan, Violet, Color(0xFF263C9B), Cyan)),
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.size(190.dp).background(
+                Brush.radialGradient(listOf(Color(0xFF172554), Night)), CircleShape
+            ), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(112.dp).background(
+                    Brush.radialGradient(listOf(Color(0xFF263C9B), Color(0xFF080D20))),
+                    CircleShape
+                ))
+            }
+        }
+        Spacer(Modifier.height(64.dp))
+        Text("আমি BLACK AI", color = Color.White, fontSize = 29.sp,
+            fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        Text("তোমার ব্যক্তিগত AI সহকারী", color = Color(0xFFB8C2D6), fontSize = 18.sp)
+        Spacer(Modifier.height(12.dp))
+        Text("স্বাগতম", color = Cyan, fontSize = 15.sp, letterSpacing = 3.sp)
+    }
+}
+
+@Composable
 private fun AiOrb() {
+    val transition = rememberInfiniteTransition(label = "home-orb")
+    val pulse by transition.animateFloat(
+        initialValue = 0.96f, targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Reverse),
+        label = "home-pulse"
+    )
     Box(
-        Modifier.size(190.dp).background(
-            Brush.radialGradient(listOf(Color(0xFF283E9B), Color(0xFF172554), Night)),
-            CircleShape
-        ),
+        Modifier.size(190.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }
+            .shadow(28.dp, CircleShape)
+            .background(
+                Brush.radialGradient(listOf(Color(0xFF283E9B), Color(0xFF172554), Night)),
+                CircleShape
+            ),
         contentAlignment = Alignment.Center
     ) {
         Box(
