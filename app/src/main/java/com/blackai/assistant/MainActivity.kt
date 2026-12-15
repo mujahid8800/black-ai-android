@@ -489,7 +489,7 @@ fun handleBlackAiCommand(context: Context, raw: String): String {
                 }
             }
             command.contains("কল") || command.contains("call") || command.contains("ডায়াল") || command.contains("ফোন কর") -> {
-                val number = Regex("[+]?\\\\d{6,15}").find(command)?.value
+                val number = Regex("[+]?\\d{6,15}").find(command)?.value
                 if (number != null) {
                     context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     "নম্বরটি Dialer-এ দিয়েছি। কল বোতাম চাপলে কল হবে।"
@@ -513,10 +513,10 @@ fun handleBlackAiCommand(context: Context, raw: String): String {
                         .replace("দাও", " ").replace("দিয়ে দাও", " ")
                         .replace("নাম্বার", " ").replace("নম্বর", " ")
                         .replace("কে", " ").replace("র", " ")
-                        .replace(Regex("\\\\s+"), " ").trim()
+                        .replace(Regex("\\s+"), " ").trim()
                     fun normalizeContactName(value: String): String =
                         value.lowercase(Locale.ROOT)
-                            .replace(Regex("[^\\\\p{L}\\\\p{N}]"), "")
+                            .replace(Regex("[^\\p{L}\\p{N}]"), "")
                     val wanted = normalizeContactName(person)
                     if (wanted.isBlank()) "কাকে কল করব? Contacts-এ সেভ করা ব্যক্তির নাম বলো।"
                     else {
@@ -533,7 +533,7 @@ fun handleBlackAiCommand(context: Context, raw: String): String {
                                     all.none { it.second == phoneNumber }) all.add(displayName to phoneNumber)
                             }
                         }
-                        val wantedTokens = person.lowercase(Locale.ROOT).split(Regex("\\\\s+"))
+                        val wantedTokens = person.lowercase(Locale.ROOT).split(Regex("\\s+"))
                             .filter { it.length >= 2 }
                         val found = all.filter { (displayName, _) ->
                             val candidate = normalizeContactName(displayName)
