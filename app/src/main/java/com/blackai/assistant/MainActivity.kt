@@ -53,10 +53,10 @@ class MainActivity : ComponentActivity() {
                     speaker?.setLanguage(Locale("bn", "IN"))
                 }
                 // Use a natural speaking pace and pitch for clearer Bengali speech.
-                speaker?.setSpeechRate(0.82f)
-                speaker?.setPitch(0.96f)
+                speaker?.setSpeechRate(0.76f)
+                speaker?.setPitch(0.92f)
                 speaker?.speak(
-                    "আমি ব্ল্যাক এআই, তোমার ব্যক্তিগত এআই সহকারী। স্বাগতম।",
+                    "আমি ব্ল্যাক... এ আই।\nআমি তোমার ব্যক্তিগত... এ আই সহকারী।\nতোমাকে স্বাগতম।",
                     TextToSpeech.QUEUE_FLUSH, null, "black-ai-welcome"
                 )
             }
