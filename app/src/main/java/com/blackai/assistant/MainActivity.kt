@@ -79,6 +79,13 @@ fun BlackAiApp() {
                 Spacer(Modifier.height(14.dp))
                 Text("প্রাথমিক ডিজাইন • AI সংযোগ এখনো যুক্ত হয়নি",
                     color = Color(0xFF667085), fontSize = 10.sp)
+                Spacer(Modifier.height(18.dp))
+                Text("DEVELOPED BY",
+                    color = Cyan, fontSize = 9.sp, letterSpacing = 2.sp)
+                Text("MD MOJAHIDUL ISLAM MUJAHID",
+                    color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("CEO • BLACK CYBER SECURITY BANGLADESH TEAM",
+                    color = Color(0xFF8B9AB5), fontSize = 8.sp)
             }
         }
     }
