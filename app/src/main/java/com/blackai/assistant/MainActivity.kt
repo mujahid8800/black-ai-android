@@ -27,6 +27,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -219,7 +221,7 @@ fun BlackAiApp() {
                 BlackAiIntro(onFinished = { showIntro = false })
             } else {
                 Column(
-                    Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 28.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 22.dp, vertical = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("BLACK AI", color = Color.White, fontSize = 27.sp,
@@ -234,7 +236,7 @@ fun BlackAiApp() {
                     Spacer(Modifier.height(8.dp))
                     Text("তোমার ব্যক্তিগত AI সহকারী।", color = Color(0xFFB8C2D6), fontSize = 16.sp)
                     Text("অনলাইন ও অফলাইন সহায়তা", color = Color(0xFF77839A), fontSize = 12.sp)
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.height(20.dp))
                     Row(
                         Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(24.dp))
                             .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
@@ -370,6 +372,33 @@ fun handleBlackAiCommand(context: Context, raw: String): String {
     }
     return try {
         when {
+            command.contains("গান") || command.contains("সঙ্গীত") ||
+                command.contains("song") || command.contains("music") ||
+                command.contains("play") || command.contains("চালাও") && command.contains("ইউটিউব") -> {
+                val query = command
+                    .replace("ইউটিউব", "").replace("youtube", "")
+                    .replace("গান", "").replace("সঙ্গীত", "")
+                    .replace("চালাও", "").replace("শোনাও", "")
+                    .replace("শুনাও", "").replace("প্লে", "")
+                    .replace("play", "").replace("song", "")
+                    .replace("music", "").replace("আমাকে", "")
+                    .replace("একটা", "").replace("একটি", "")
+                    .replace("দাও", "").replace("please", "")
+                    .trim()
+                    .ifBlank { "বাংলা জনপ্রিয় গান" }
+                val searchUrl = "https://www.youtube.com/results?search_query=${Uri.encode(query)}"
+                val youtubeIntent = Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl))
+                    .setPackage("com.google.android.youtube")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (youtubeIntent.resolveActivity(context.packageManager) != null) {
+                    context.startActivity(youtubeIntent)
+                } else {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                if (query == "বাংলা জনপ্রিয় গান") "YouTube-এ বাংলা জনপ্রিয় গানের ফলাফল খুলে দিচ্ছি।"
+                else "YouTube-এ $query খুঁজে দিচ্ছি। গান চালাতে ফলাফল থেকে গানটি বেছে নাও।"
+            }
             command.contains("পেছনে যাও") || command == "back" || command.contains("ফিরে যাও") -> {
                 if (BlackAiAccessibilityBridge.execute("back")) "এক ধাপ পেছনে গিয়েছি।"
                 else "আগে Settings থেকে BLACK AI-এর Accessibility অনুমতি চালু করো।"
