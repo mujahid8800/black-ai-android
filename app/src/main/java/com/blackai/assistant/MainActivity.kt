@@ -13,6 +13,8 @@ import android.media.AudioTrack
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.RecognitionListener
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -116,6 +118,27 @@ fun BlackAiApp() {
     var voiceStatus by remember { mutableStateOf("মাইক্রোফোনে চাপ দিয়ে বাংলায় কথা বলো") }
     var assistantReply by remember { mutableStateOf("আমি প্রস্তুত। অ্যাপ খোলা, অ্যালার্ম বা টাইমারের নির্দেশ দিতে পারো।") }
     val context = LocalContext.current
+    val ttsRef = remember { mutableStateOf<TextToSpeech?>(null) }
+    val tts = remember(context) {
+        TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                ttsRef.value?.language = Locale("bn", "BD")
+            }
+        }.also { ttsRef.value = it }
+    }
+    DisposableEffect(tts) {
+        onDispose {
+            tts.stop()
+            tts.shutdown()
+            ttsRef.value = null
+        }
+    }
+    val speakReply: (String) -> Unit = { spokenText ->
+        if (spokenText.isNotBlank()) {
+            tts.language = Locale("bn", "BD")
+            tts.speak(spokenText, TextToSpeech.QUEUE_FLUSH, null, "black-ai-reply")
+        }
+    }
     val recognizer = remember(context) {
         if (SpeechRecognizer.isRecognitionAvailable(context)) {
             SpeechRecognizer.createSpeechRecognizer(context)
@@ -233,7 +256,13 @@ fun BlackAiApp() {
                         ) { Text("🎙", color = Color.White, fontSize = 17.sp) }
                         Spacer(Modifier.width(6.dp))
                         Button(
-                            onClick = { if (message.isNotBlank()) { assistantReply = handleBlackAiCommand(context, message); message = "" } },
+                            onClick = {
+                                if (message.isNotBlank()) {
+                                    assistantReply = handleBlackAiCommand(context, message)
+                                    speakReply(assistantReply)
+                                    message = ""
+                                }
+                            },
                             colors = ButtonDefaults.buttonColors(containerColor = Violet),
                             shape = CircleShape
                         ) { Text("➤", color = Color.White, fontSize = 18.sp) }
