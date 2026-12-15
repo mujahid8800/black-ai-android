@@ -181,7 +181,10 @@ fun BlackAiApp() {
                         ?.firstOrNull()
                     if (!spoken.isNullOrBlank()) {
                         message = spoken
-                        voiceStatus = "কথা লেখায় এসেছে। পাঠাতে ➤ চাপ দাও।"
+                        voiceStatus = "নির্দেশ বুঝেছি, কাজ করছি…"
+                        assistantReply = handleBlackAiCommand(context, spoken)
+                        speakReply(assistantReply)
+                        message = ""
                     } else {
                         voiceStatus = "কথা বুঝতে পারিনি, আবার বলো"
                     }
@@ -295,6 +298,34 @@ fun BlackAiApp() {
     }
 }
 
+
+
+private fun launchInstalledAppByVoiceName(context: Context, command: String): String {
+    val cleaned = command
+        .replace("অ্যাপ খোলো", "").replace("অ্যাপ খুলে দাও", "")
+        .replace("খুলে দাও", "").replace("খোলো", "")
+        .replace("চালু করো", "").replace("চালু কর", "")
+        .replace("open", "").replace("launch", "")
+        .trim()
+    if (cleaned.isBlank()) return "কোন অ্যাপটি খুলব, তার নাম বলো।"
+    val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    val matches = context.packageManager.queryIntentActivities(launcherIntent, 0)
+    val match = matches.firstOrNull { info ->
+        val label = info.loadLabel(context.packageManager).toString().lowercase()
+        label == cleaned || label.contains(cleaned) || cleaned.contains(label)
+    } ?: matches.firstOrNull { info ->
+        val label = info.loadLabel(context.packageManager).toString().lowercase()
+        cleaned.split(Regex("\\s+")).any { it.length >= 3 && label.contains(it) }
+    }
+    return if (match != null) {
+        val launch = context.packageManager.getLaunchIntentForPackage(match.activityInfo.packageName)
+        if (launch != null) {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(launch)
+            "${match.loadLabel(context.packageManager)} খুলে দিচ্ছি।"
+        } else "এই অ্যাপটি সরাসরি খোলা যাচ্ছে না।"
+    } else "এই নামে কোনো ইনস্টল করা অ্যাপ খুঁজে পাইনি। অ্যাপের স্ক্রিনে যে নাম আছে, সেটি বলো।"
+}
 
 private fun handleBlackAiCommand(context: Context, raw: String): String {
     val command = raw.trim().lowercase()
