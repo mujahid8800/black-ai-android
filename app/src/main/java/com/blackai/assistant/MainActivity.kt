@@ -70,11 +70,12 @@ class MainActivity : ComponentActivity() {
                     samples[i] = ((fundamental + overtone) * envelope * Short.MAX_VALUE)
                         .toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
                 }
+                Thread.sleep(450)
                 track = AudioTrack.Builder()
                     .setAudioAttributes(
                         AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                             .build()
                     )
                     .setAudioFormat(
@@ -87,6 +88,7 @@ class MainActivity : ComponentActivity() {
                     .setBufferSizeInBytes(samples.size * 2)
                     .setTransferMode(AudioTrack.MODE_STATIC)
                     .build()
+                track.setVolume(0.75f)
                 track.write(samples, 0, samples.size)
                 track.play()
                 Thread.sleep((durationSeconds * 1000).toLong() + 80)
