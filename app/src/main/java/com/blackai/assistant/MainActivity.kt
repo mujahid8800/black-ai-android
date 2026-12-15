@@ -2,6 +2,9 @@ package com.blackai.assistant
 
 import android.Manifest
 import android.content.Intent
+import android.content.Context
+import android.net.Uri
+import android.provider.AlarmClock
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.media.AudioAttributes
@@ -111,6 +114,7 @@ fun BlackAiApp() {
     var showIntro by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf("") }
     var voiceStatus by remember { mutableStateOf("মাইক্রোফোনে চাপ দিয়ে বাংলায় কথা বলো") }
+    var assistantReply by remember { mutableStateOf("আমি প্রস্তুত। অ্যাপ খোলা, অ্যালার্ম বা টাইমারের নির্দেশ দিতে পারো।") }
     val context = LocalContext.current
     val recognizer = remember(context) {
         if (SpeechRecognizer.isRecognitionAvailable(context)) {
@@ -229,15 +233,17 @@ fun BlackAiApp() {
                         ) { Text("🎙", color = Color.White, fontSize = 17.sp) }
                         Spacer(Modifier.width(6.dp))
                         Button(
-                            onClick = { message = "" },
+                            onClick = { if (message.isNotBlank()) { assistantReply = handleBlackAiCommand(context, message); message = "" } },
                             colors = ButtonDefaults.buttonColors(containerColor = Violet),
                             shape = CircleShape
                         ) { Text("➤", color = Color.White, fontSize = 18.sp) }
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(voiceStatus, color = Cyan, fontSize = 11.sp)
-                    Spacer(Modifier.height(4.dp))
-                    Text("ভয়েসে বলা কথা লেখায় আসবে; AI উত্তর দেওয়ার সুবিধা পরের ধাপে যুক্ত হবে",
+                    Spacer(Modifier.height(8.dp))
+                    Text(assistantReply, color = Color(0xFFD5E2F5), fontSize = 13.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text("উদাহরণ: YouTube খোলো • ৭টায় অ্যালার্ম দাও • ৫ মিনিটের টাইমার",
                         color = Color(0xFF667085), fontSize = 10.sp)
                     Spacer(Modifier.height(24.dp))
                     Text("DEVELOPED BY", color = Cyan, fontSize = 9.sp, letterSpacing = 2.sp)
@@ -248,6 +254,96 @@ fun BlackAiApp() {
                 }
             }
         }
+    }
+}
+
+
+private fun handleBlackAiCommand(context: Context, raw: String): String {
+    val command = raw.trim().lowercase()
+        .replace('০','0').replace('১','1').replace('২','2').replace('৩','3')
+        .replace('৪','4').replace('৫','5').replace('৬','6').replace('৭','7')
+        .replace('৮','8').replace('৯','9')
+    fun launchApp(pkg: String, name: String): String {
+        val launch = context.packageManager.getLaunchIntentForPackage(pkg)
+        return if (launch != null) {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(launch)
+            "$name খুলে দিচ্ছি।"
+        } else "$name অ্যাপটি এই ফোনে পাওয়া যায়নি।"
+    }
+    return try {
+        when {
+            command.contains("youtube") || command.contains("ইউটিউব") -> launchApp("com.google.android.youtube", "YouTube")
+            command.contains("whatsapp") || command.contains("হোয়াটসঅ্যাপ") || command.contains("হোয়াটসঅ্যাপ") -> launchApp("com.whatsapp", "WhatsApp")
+            command.contains("facebook") || command.contains("ফেসবুক") -> launchApp("com.facebook.katana", "Facebook")
+            command.contains("chrome") || command.contains("ক্রোম") -> launchApp("com.android.chrome", "Chrome")
+            command.contains("maps") || command.contains("ম্যাপ") -> launchApp("com.google.android.apps.maps", "Google Maps")
+            command.contains("সেটিংস") || command.contains("settings") -> {
+                context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                "ফোনের Settings খুলে দিয়েছি।"
+            }
+            command.contains("ক্যামেরা") || command.contains("camera") -> {
+                context.startActivity(Intent("android.media.action.IMAGE_CAPTURE").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                "ক্যামেরা খুলে দিয়েছি।"
+            }
+            command.contains("অ্যালার্ম") || command.contains("alarm") -> {
+                val nums = Regex("\\d+").findAll(command).map { it.value.toInt() }.toList()
+                if (nums.isEmpty()) "সময় বলো। যেমন: ৭টায় অ্যালার্ম দাও।"
+                else {
+                    val h = nums[0].coerceIn(0, 23)
+                    val m = (nums.getOrNull(1) ?: 0).coerceIn(0, 59)
+                    val minuteText = m.toString().padStart(2, '0')
+                    context.startActivity(Intent(AlarmClock.ACTION_SET_ALARM).apply {
+                        putExtra(AlarmClock.EXTRA_HOUR, h)
+                        putExtra(AlarmClock.EXTRA_MINUTES, m)
+                        putExtra(AlarmClock.EXTRA_MESSAGE, "BLACK AI অ্যালার্ম")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    })
+                    "অ্যালার্মের সময় $h:$minuteText দিয়ে Clock খুলেছি।"
+                }
+            }
+            command.contains("টাইমার") || command.contains("timer") -> {
+                val n = Regex("\\d+").find(command)?.value?.toIntOrNull()
+                if (n == null || n <= 0) "কত মিনিটের টাইমার চাই? যেমন: ৫ মিনিটের টাইমার দাও।"
+                else {
+                    val sec = when {
+                        command.contains("সেকেন্ড") || command.contains("second") -> n
+                        command.contains("ঘণ্টা") || command.contains("hour") -> n * 3600
+                        else -> n * 60
+                    }
+                    context.startActivity(Intent(AlarmClock.ACTION_SET_TIMER).apply {
+                        putExtra(AlarmClock.EXTRA_LENGTH, sec)
+                        putExtra(AlarmClock.EXTRA_MESSAGE, "BLACK AI টাইমার")
+                        putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    })
+                    "টাইমার সেট করার Clock স্ক্রিন খুলেছি।"
+                }
+            }
+            command.contains("কল") || command.contains("call") || command.contains("ডায়াল") -> {
+                val number = Regex("[+]?\\d{6,15}").find(command)?.value
+                if (number == null) "যে নম্বরে কল করবে, সেটি লিখে আবার বলো।"
+                else {
+                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    "Dialer খুলেছি। কল করার আগে তুমি নিজে নিশ্চিত করো।"
+                }
+            }
+            command.contains("মেসেজ") || command.contains("sms") -> {
+                val number = Regex("[+]?\\d{6,15}").find(command)?.value
+                if (number == null) "SMS লেখার জন্য নম্বরসহ নির্দেশ দাও।"
+                else {
+                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    "SMS লেখার স্ক্রিন খুলেছি। পাঠানোর আগে নিজে Send চাপবে।"
+                }
+            }
+            command.contains("ক্যালেন্ডার") || command.contains("calendar") -> {
+                context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                "ক্যালেন্ডার খুলে দিয়েছি।"
+            }
+            else -> "এই নির্দেশটি এখনো বুঝতে পারছি না। অ্যাপ খোলা, অ্যালার্ম, টাইমার, ডায়াল ও SMS খোলার নির্দেশ দিতে পারো। পূর্ণ AI চ্যাট ইঞ্জিন এখনো যুক্ত হয়নি।"
+        }
+    } catch (_: Exception) {
+        "এই কাজটি ফোনে চালু করা যায়নি। প্রয়োজনীয় অ্যাপটি ইনস্টল আছে কি না দেখো।"
     }
 }
 
