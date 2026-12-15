@@ -302,9 +302,9 @@ fun BlackAiApp() {
 
 private fun launchInstalledAppByVoiceName(context: Context, command: String): String {
     val cleaned = command
-        .replace("অ্যাপ খোলো", "").replace("অ্যাপ খুলে দাও", "")
-        .replace("খুলে দাও", "").replace("খোলো", "")
-        .replace("চালু করো", "").replace("চালু কর", "")
+        .replace("অ্যাপ্লিকেশন", "").replace("অ্যাপ", "")
+        .replace("খুলে দাও", "").replace("খুলে", "").replace("খোলো", "")
+        .replace("চালু করো", "").replace("চালু কর", "").replace("ওপেন", "")
         .replace("open", "").replace("launch", "")
         .trim()
     if (cleaned.isBlank()) return "কোন অ্যাপটি খুলব, তার নাম বলো।"
@@ -431,7 +431,7 @@ private fun handleBlackAiCommand(context: Context, raw: String): String {
                 context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 "ক্যালেন্ডার খুলে দিয়েছি।"
             }
-            else -> "এই নির্দেশটি এখনো বুঝতে পারছি না। অ্যাপ খোলা, অ্যালার্ম, টাইমার, ডায়াল ও SMS খোলার নির্দেশ দিতে পারো। পূর্ণ AI চ্যাট ইঞ্জিন এখনো যুক্ত হয়নি।"
+            else -> launchInstalledAppByVoiceName(context, command)
         }
     } catch (_: Exception) {
         "এই কাজটি ফোনে চালু করা যায়নি। প্রয়োজনীয় অ্যাপটি ইনস্টল আছে কি না দেখো।"
