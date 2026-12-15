@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.Context
 import android.net.Uri
 import android.provider.AlarmClock
+import android.provider.ContactsContract
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.media.AudioAttributes
@@ -203,6 +204,15 @@ fun BlackAiApp() {
         }
     }
 
+    val phonePermissions = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        voiceStatus = if (grants[Manifest.permission.READ_CONTACTS] == true &&
+            grants[Manifest.permission.CALL_PHONE] == true) {
+            "Contacts ও কলের অনুমতি চালু হয়েছে। এখন বলো: মাকে কল দাও।"
+        } else "Contacts ও Phone অনুমতি দিতে হবে।"
+    }
+
     val microphonePermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -303,6 +313,15 @@ fun BlackAiApp() {
                             }
                         ) { Text("বন্ধ") }
                     }
+                    OutlinedButton(
+                        onClick = {
+                            phonePermissions.launch(arrayOf(
+                                Manifest.permission.READ_CONTACTS,
+                                Manifest.permission.CALL_PHONE
+                            ))
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)
+                    ) { Text("সেভ করা নম্বরে কলের অনুমতি") }
                     OutlinedButton(
                         onClick = {
                             context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -468,12 +487,46 @@ fun handleBlackAiCommand(context: Context, raw: String): String {
                     "টাইমার সেট করার Clock স্ক্রিন খুলেছি।"
                 }
             }
-            command.contains("কল") || command.contains("call") || command.contains("ডায়াল") -> {
+            command.contains("কল") || command.contains("call") || command.contains("ডায়াল") || command.contains("ফোন কর") -> {
                 val number = Regex("[+]?\\d{6,15}").find(command)?.value
-                if (number == null) "যে নম্বরে কল করবে, সেটি লিখে আবার বলো।"
-                else {
+                if (number != null) {
                     context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    "Dialer খুলেছি। কল করার আগে তুমি নিজে নিশ্চিত করো।"
+                    "নম্বরটি Dialer-এ দিয়েছি। কল বোতাম চাপলে কল হবে।"
+                } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                    "আগে সেভ করা নম্বরের Contacts অনুমতি চালু করো।"
+                } else {
+                    val person = command.replace("আমাকে", "").replace("দয়া করে", "")
+                        .replace("কল দাও", "").replace("কল করো", "").replace("ফোন করো", "")
+                        .replace("ফোন দাও", "").replace("কল", "").replace("call", "")
+                        .replace("ডায়াল", "").replace("কর", "").replace("দাও", "").trim()
+                    if (person.isBlank()) "কাকে কল করব? Contacts-এ থাকা নামটি বলো।"
+                    else {
+                        val uri = ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+                        val found = mutableListOf<Pair<String, String>>()
+                        context.contentResolver.query(uri, arrayOf(
+                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                            ContactsContract.CommonDataKinds.Phone.NUMBER
+                        ), "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
+                            arrayOf("%$person%"), null)?.use { rows ->
+                            while (rows.moveToNext()) {
+                                val n = rows.getString(0) ?: ""
+                                val p = rows.getString(1) ?: ""
+                                if (p.isNotBlank() && found.none { it.second == p }) found.add(n to p)
+                            }
+                        }
+                        when {
+                            found.isEmpty() -> "Contacts-এ $person নামে কাউকে পাইনি।"
+                            found.size > 1 -> "একাধিক নম্বর পেয়েছি: ${found.take(3).joinToString { it.first }}। পুরো নামটি বলো।"
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED -> {
+                                context.startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:${found[0].second}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                "${found[0].first}-কে কল দিচ্ছি।"
+                            }
+                            else -> {
+                                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${found[0].second}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                "${found[0].first}-এর নম্বর Dialer-এ দিয়েছি। Phone permission চালু করো।"
+                            }
+                        }
+                    }
                 }
             }
             command.contains("মেসেজ") || command.contains("sms") -> {
