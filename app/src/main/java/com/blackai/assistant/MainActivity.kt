@@ -4,10 +4,12 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.RecognitionListener
-import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,48 +39,59 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import java.util.Locale
 import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
-    private var speaker: TextToSpeech? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        speaker = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                val primaryLanguage = speaker?.setLanguage(Locale("bn", "BD"))
-                if (primaryLanguage == TextToSpeech.LANG_MISSING_DATA ||
-                    primaryLanguage == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    speaker?.setLanguage(Locale("bn", "IN"))
-                }
-                // Speak short Bengali phrases with natural pauses and clear pacing.
-                speaker?.setSpeechRate(0.80f)
-                speaker?.setPitch(1.0f)
-                speaker?.speak(
-                    "আমি ব্ল্যাক এ আই।",
-                    TextToSpeech.QUEUE_FLUSH, null, "black-ai-welcome-1"
-                )
-                speaker?.playSilentUtterance(350, TextToSpeech.QUEUE_ADD, "black-ai-pause-1")
-                speaker?.speak(
-                    "আমি তোমার ব্যক্তিগত এ আই সহ-কারী।",
-                    TextToSpeech.QUEUE_ADD, null, "black-ai-welcome-2"
-                )
-                speaker?.playSilentUtterance(300, TextToSpeech.QUEUE_ADD, "black-ai-pause-2")
-                speaker?.speak(
-                    "তোমাকে স্বাগতম।",
-                    TextToSpeech.QUEUE_ADD, null, "black-ai-welcome-3"
-                )
-            }
-        }
+        playEntryChime()
         setContent { BlackAiApp() }
     }
 
-    override fun onDestroy() {
-        speaker?.stop()
-        speaker?.shutdown()
-        speaker = null
-        super.onDestroy()
+    private fun playEntryChime() {
+        Thread {
+            val sampleRate = 44100
+            val durationSeconds = 0.92
+            val count = (sampleRate * durationSeconds).toInt()
+            val samples = ShortArray(count)
+            for (i in 0 until count) {
+                val t = i.toDouble() / sampleRate
+                val frequency = if (t < 0.34) 587.33 else 783.99
+                val localTime = if (t < 0.34) t else t - 0.34
+                val noteLength = if (t < 0.34) 0.34 else 0.58
+                val attack = (localTime / 0.035).coerceIn(0.0, 1.0)
+                val release = ((noteLength - localTime) / 0.16).coerceIn(0.0, 1.0)
+                val envelope = minOf(attack, release) * 0.42
+                val fundamental = kotlin.math.sin(2.0 * Math.PI * frequency * t)
+                val overtone = 0.22 * kotlin.math.sin(2.0 * Math.PI * frequency * 2.0 * t)
+                samples[i] = ((fundamental + overtone) * envelope * Short.MAX_VALUE)
+                    .toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            }
+            val track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(samples.size * 2)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+            try {
+                track.write(samples, 0, samples.size)
+                track.play()
+                Thread.sleep((durationSeconds * 1000).toLong() + 100)
+            } finally {
+                track.release()
+            }
+        }.start()
     }
 }
 
