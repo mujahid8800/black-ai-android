@@ -241,6 +241,15 @@ fun BlackAiApp() {
                     Spacer(Modifier.height(12.dp))
                     Text(voiceStatus, color = Cyan, fontSize = 11.sp)
                     Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)
+                    ) {
+                        Text(if (BlackAiAccessibilityBridge.isConnected()) "ফোন নিয়ন্ত্রণ চালু আছে" else "Smart App Control চালু করতে Settings")
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Text(assistantReply, color = Color(0xFFD5E2F5), fontSize = 13.sp)
                     Spacer(Modifier.height(6.dp))
                     Text("উদাহরণ: YouTube খোলো • ৭টায় অ্যালার্ম দাও • ৫ মিনিটের টাইমার",
@@ -273,6 +282,28 @@ private fun handleBlackAiCommand(context: Context, raw: String): String {
     }
     return try {
         when {
+            command.contains("পেছনে যাও") || command == "back" || command.contains("ফিরে যাও") -> {
+                if (BlackAiAccessibilityBridge.execute("back")) "এক ধাপ পেছনে গিয়েছি।"
+                else "আগে Settings থেকে BLACK AI-এর Accessibility অনুমতি চালু করো।"
+            }
+            command.contains("হোমে যাও") || command == "home" -> {
+                if (BlackAiAccessibilityBridge.execute("home")) "ফোনের Home স্ক্রিনে যাচ্ছি।"
+                else "আগে Settings থেকে BLACK AI-এর Accessibility অনুমতি চালু করো।"
+            }
+            command.contains("নিচে স্ক্রল") || command.contains("স্ক্রল ডাউন") -> {
+                if (BlackAiAccessibilityBridge.execute("scroll_down")) "স্ক্রল করেছি।"
+                else "স্ক্রল করা যায়নি। Accessibility অনুমতি ও স্ক্রলযোগ্য স্ক্রিন যাচাই করো।"
+            }
+            command.contains("উপরে স্ক্রল") || command.contains("স্ক্রল আপ") -> {
+                if (BlackAiAccessibilityBridge.execute("scroll_up")) "উপরে স্ক্রল করেছি।"
+                else "স্ক্রল করা যায়নি। Accessibility অনুমতি ও স্ক্রিন যাচাই করো।"
+            }
+            command.startsWith("ট্যাপ ") || command.startsWith("চাপ দাও ") -> {
+                val label = command.substringAfter(' ').trim()
+                if (BlackAiAccessibilityBridge.execute("tap:$label")) "‘$label’ বোতামে চাপ দিয়েছি।"
+                else "‘$label’ লেখা বোতামটি পাওয়া যায়নি, অথবা Accessibility অনুমতি চালু নেই।"
+            }
+            command.contains("imo") || command.contains("ইমু") -> launchApp("com.imo.android.imoim", "imo")
             command.contains("youtube") || command.contains("ইউটিউব") -> launchApp("com.google.android.youtube", "YouTube")
             command.contains("whatsapp") || command.contains("হোয়াটসঅ্যাপ") || command.contains("হোয়াটসঅ্যাপ") -> launchApp("com.whatsapp", "WhatsApp")
             command.contains("facebook") || command.contains("ফেসবুক") -> launchApp("com.facebook.katana", "Facebook")
