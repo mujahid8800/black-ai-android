@@ -52,12 +52,22 @@ class MainActivity : ComponentActivity() {
                     primaryLanguage == TextToSpeech.LANG_NOT_SUPPORTED) {
                     speaker?.setLanguage(Locale("bn", "IN"))
                 }
-                // Use a natural speaking pace and pitch for clearer Bengali speech.
-                speaker?.setSpeechRate(0.76f)
-                speaker?.setPitch(0.92f)
+                // Speak short Bengali phrases with natural pauses and clear pacing.
+                speaker?.setSpeechRate(0.80f)
+                speaker?.setPitch(1.0f)
                 speaker?.speak(
-                    "আমি ব্ল্যাক... এ আই।\nআমি তোমার ব্যক্তিগত... এ আই সহ-কা-রী।\nতোমাকে স্বাগতম।",
-                    TextToSpeech.QUEUE_FLUSH, null, "black-ai-welcome"
+                    "আমি ব্ল্যাক এ আই।",
+                    TextToSpeech.QUEUE_FLUSH, null, "black-ai-welcome-1"
+                )
+                speaker?.playSilentUtterance(350, TextToSpeech.QUEUE_ADD, "black-ai-pause-1")
+                speaker?.speak(
+                    "আমি তোমার ব্যক্তিগত এ আই সহ-কারী।",
+                    TextToSpeech.QUEUE_ADD, null, "black-ai-welcome-2"
+                )
+                speaker?.playSilentUtterance(300, TextToSpeech.QUEUE_ADD, "black-ai-pause-2")
+                speaker?.speak(
+                    "তোমাকে স্বাগতম।",
+                    TextToSpeech.QUEUE_ADD, null, "black-ai-welcome-3"
                 )
             }
         }
