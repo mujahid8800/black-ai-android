@@ -44,52 +44,56 @@ import androidx.core.content.ContextCompat
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        playEntryChime()
         setContent { BlackAiApp() }
+        window.decorView.post { playEntryChime() }
     }
 
     private fun playEntryChime() {
         Thread {
-            val sampleRate = 44100
-            val durationSeconds = 0.92
-            val count = (sampleRate * durationSeconds).toInt()
-            val samples = ShortArray(count)
-            for (i in 0 until count) {
-                val t = i.toDouble() / sampleRate
-                val frequency = if (t < 0.34) 587.33 else 783.99
-                val localTime = if (t < 0.34) t else t - 0.34
-                val noteLength = if (t < 0.34) 0.34 else 0.58
-                val attack = (localTime / 0.035).coerceIn(0.0, 1.0)
-                val release = ((noteLength - localTime) / 0.16).coerceIn(0.0, 1.0)
-                val envelope = minOf(attack, release) * 0.42
-                val fundamental = kotlin.math.sin(2.0 * Math.PI * frequency * t)
-                val overtone = 0.22 * kotlin.math.sin(2.0 * Math.PI * frequency * 2.0 * t)
-                samples[i] = ((fundamental + overtone) * envelope * Short.MAX_VALUE)
-                    .toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
-            }
-            val track = AudioTrack.Builder()
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                .setAudioFormat(
-                    AudioFormat.Builder()
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(sampleRate)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                        .build()
-                )
-                .setBufferSizeInBytes(samples.size * 2)
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .build()
+            var track: AudioTrack? = null
             try {
+                val sampleRate = 44100
+                val durationSeconds = 0.82
+                val count = (sampleRate * durationSeconds).toInt()
+                val samples = ShortArray(count)
+                for (i in 0 until count) {
+                    val t = i.toDouble() / sampleRate
+                    val firstNote = t < 0.30
+                    val frequency = if (firstNote) 587.33 else 783.99
+                    val localTime = if (firstNote) t else t - 0.30
+                    val noteLength = if (firstNote) 0.30 else 0.52
+                    val attack = (localTime / 0.035).coerceIn(0.0, 1.0)
+                    val release = ((noteLength - localTime) / 0.14).coerceIn(0.0, 1.0)
+                    val envelope = minOf(attack, release) * 0.32
+                    val fundamental = kotlin.math.sin(2.0 * Math.PI * frequency * t)
+                    val overtone = 0.18 * kotlin.math.sin(2.0 * Math.PI * frequency * 2.0 * t)
+                    samples[i] = ((fundamental + overtone) * envelope * Short.MAX_VALUE)
+                        .toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+                }
+                track = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(sampleRate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setBufferSizeInBytes(samples.size * 2)
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .build()
                 track.write(samples, 0, samples.size)
                 track.play()
-                Thread.sleep((durationSeconds * 1000).toLong() + 100)
+                Thread.sleep((durationSeconds * 1000).toLong() + 80)
+            } catch (_: Exception) {
+                // Sound is optional; never let audio failure interrupt app startup.
             } finally {
-                track.release()
+                try { track?.release() } catch (_: Exception) { }
             }
         }.start()
     }
@@ -248,7 +252,7 @@ fun BlackAiApp() {
 @Composable
 private fun BlackAiIntro(onFinished: () -> Unit) {
     LaunchedEffect(Unit) {
-        delay(5200)
+        delay(3800)
         onFinished()
     }
     val transition = rememberInfiniteTransition(label = "intro-orb")
@@ -263,11 +267,11 @@ private fun BlackAiIntro(onFinished: () -> Unit) {
         label = "pulse"
     )
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("BLACK AI", color = Color.White, fontSize = 34.sp,
+        Text("BLACK AI", color = Color.White, fontSize = 32.sp,
             fontWeight = FontWeight.ExtraBold, letterSpacing = 7.sp)
         Spacer(Modifier.height(10.dp))
         Text("YOUR PERSONAL AI ASSISTANT", color = Cyan,
