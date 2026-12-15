@@ -355,7 +355,7 @@ private fun launchInstalledAppByVoiceName(context: Context, command: String): St
     } else "এই নামে কোনো ইনস্টল করা অ্যাপ খুঁজে পাইনি। অ্যাপের স্ক্রিনে যে নাম আছে, সেটি বলো।"
 }
 
-private fun handleBlackAiCommand(context: Context, raw: String): String {
+fun handleBlackAiCommand(context: Context, raw: String): String {
     val command = raw.trim().lowercase()
         .replace('০','0').replace('১','1').replace('২','2').replace('৩','3')
         .replace('৪','4').replace('৫','5').replace('৬','6').replace('৭','7')
