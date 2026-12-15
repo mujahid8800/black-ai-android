@@ -1,9 +1,17 @@
 package com.blackai.assistant
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.RecognitionListener
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,6 +26,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -29,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.util.Locale
+import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
     private var speaker: TextToSpeech? = null
@@ -71,6 +81,72 @@ private val Violet = Color(0xFF8B5CF6)
 fun BlackAiApp() {
     var showIntro by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf("") }
+    var voiceStatus by remember { mutableStateOf("মাইক্রোফোনে চাপ দিয়ে বাংলায় কথা বলো") }
+    val context = LocalContext.current
+    val recognizer = remember(context) {
+        if (SpeechRecognizer.isRecognitionAvailable(context)) {
+            SpeechRecognizer.createSpeechRecognizer(context)
+        } else null
+    }
+
+    DisposableEffect(recognizer) {
+        onDispose { recognizer?.destroy() }
+    }
+
+    val startVoiceRecognition: () -> Unit = {
+        if (recognizer == null) {
+            voiceStatus = "এই ফোনে speech recognition পাওয়া যাচ্ছে না"
+        } else {
+            val speechIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "bn-BD")
+                putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "বাংলায় বলুন")
+            }
+            voiceStatus = "শুনছি… এখন বাংলায় বলো"
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { voiceStatus = "শুনছি… বলো" }
+                override fun onBeginningOfSpeech() { voiceStatus = "তোমার কথা শুনছি…" }
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() { voiceStatus = "কথা বুঝে নিচ্ছি…" }
+                override fun onError(error: Int) {
+                    voiceStatus = when (error) {
+                        SpeechRecognizer.ERROR_NO_MATCH -> "কথা বুঝতে পারিনি, আবার চেষ্টা করো"
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "কোনো কথা শোনা যায়নি"
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "মাইক্রোফোনের অনুমতি প্রয়োজন"
+                        else -> "ভয়েস পাওয়া যায়নি, আবার চেষ্টা করো"
+                    }
+                }
+                override fun onResults(results: Bundle?) {
+                    val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                    if (!spoken.isNullOrBlank()) {
+                        message = spoken
+                        voiceStatus = "কথা লেখায় এসেছে। পাঠাতে ➤ চাপ দাও।"
+                    } else {
+                        voiceStatus = "কথা বুঝতে পারিনি, আবার বলো"
+                    }
+                }
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                    if (!partial.isNullOrBlank()) message = partial
+                }
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+            recognizer.startListening(speechIntent)
+        }
+    }
+
+    val microphonePermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startVoiceRecognition()
+        else voiceStatus = "ভয়েস ব্যবহারে মাইক্রোফোনের অনুমতি দিতে হবে"
+    }
 
     MaterialTheme {
         Surface(Modifier.fillMaxSize(), color = Night) {
@@ -111,13 +187,28 @@ fun BlackAiApp() {
                             }
                         )
                         Button(
+                            onClick = {
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
+                                    == PackageManager.PERMISSION_GRANTED) {
+                                    startVoiceRecognition()
+                                } else {
+                                    microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF164E63)),
+                            shape = CircleShape
+                        ) { Text("🎙", color = Color.White, fontSize = 17.sp) }
+                        Spacer(Modifier.width(6.dp))
+                        Button(
                             onClick = { message = "" },
                             colors = ButtonDefaults.buttonColors(containerColor = Violet),
                             shape = CircleShape
                         ) { Text("➤", color = Color.White, fontSize = 18.sp) }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text("ভয়েস ও AI চ্যাট ফিচার যুক্ত করার কাজ চলছে",
+                    Text(voiceStatus, color = Cyan, fontSize = 11.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text("ভয়েসে বলা কথা লেখায় আসবে; AI উত্তর দেওয়ার সুবিধা পরের ধাপে যুক্ত হবে",
                         color = Color(0xFF667085), fontSize = 10.sp)
                     Spacer(Modifier.height(24.dp))
                     Text("DEVELOPED BY", color = Cyan, fontSize = 9.sp, letterSpacing = 2.sp)
