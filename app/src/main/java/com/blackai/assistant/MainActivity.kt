@@ -132,7 +132,7 @@ fun BlackAiApp() {
 @Composable
 private fun BlackAiIntro(onFinished: () -> Unit) {
     LaunchedEffect(Unit) {
-        delay(3600)
+        delay(5200)
         onFinished()
     }
     val transition = rememberInfiniteTransition(label = "intro-orb")
@@ -166,7 +166,7 @@ private fun BlackAiIntro(onFinished: () -> Unit) {
                 rotationY = -12f
             }.shadow(34.dp, CircleShape)
                 .background(
-                    Brush.sweepGradient(listOf(Cyan, Violet, Color(0xFF263C9B), Cyan)),
+                    Brush.sweepGradient(listOf(Color(0xFFB8F5FF), Cyan, Violet, Color(0xFF263C9B), Color(0xFFB8F5FF))),
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
