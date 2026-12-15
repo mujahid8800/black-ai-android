@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
                 speaker?.setSpeechRate(0.76f)
                 speaker?.setPitch(0.92f)
                 speaker?.speak(
-                    "আমি ব্ল্যাক... এ আই।\nআমি তোমার ব্যক্তিগত... এ আই সহকারী।\nতোমাকে স্বাগতম।",
+                    "আমি ব্ল্যাক... এ আই।\nআমি তোমার ব্যক্তিগত... এ আই সহ-কা-রী।\nতোমাকে স্বাগতম।",
                     TextToSpeech.QUEUE_FLUSH, null, "black-ai-welcome"
                 )
             }
@@ -162,7 +162,7 @@ fun BlackAiApp() {
                     Text("YOUR PERSONAL AI ASSISTANT", color = Cyan,
                         fontSize = 10.sp, letterSpacing = 2.sp)
                     Spacer(Modifier.height(38.dp))
-                    AiOrb()
+                    IntroStyleOrb()
                     Spacer(Modifier.height(28.dp))
                     Text("আমি BLACK AI", color = Color.White, fontSize = 25.sp,
                         fontWeight = FontWeight.Bold)
@@ -250,29 +250,13 @@ private fun BlackAiIntro(onFinished: () -> Unit) {
         Text("YOUR PERSONAL AI ASSISTANT", color = Cyan,
             fontSize = 12.sp, letterSpacing = 3.sp)
         Spacer(Modifier.height(76.dp))
-        Box(
-            Modifier.size(250.dp).graphicsLayer {
-                scaleX = pulse
-                scaleY = pulse
-                rotationZ = rotation
-                rotationX = 16f
-                rotationY = -12f
-            }.shadow(34.dp, CircleShape)
-                .background(
-                    Brush.sweepGradient(listOf(Color(0xFFB8F5FF), Cyan, Violet, Color(0xFF263C9B), Color(0xFFB8F5FF))),
-                    CircleShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(Modifier.size(190.dp).background(
-                Brush.radialGradient(listOf(Color(0xFF172554), Night)), CircleShape
-            ), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(112.dp).background(
-                    Brush.radialGradient(listOf(Color(0xFF263C9B), Color(0xFF080D20))),
-                    CircleShape
-                ))
-            }
-        }
+        IntroStyleOrb(modifier = Modifier.size(300.dp).graphicsLayer {
+            scaleX = pulse
+            scaleY = pulse
+            rotationZ = rotation
+            rotationX = 10f
+            rotationY = -8f
+        })
         Spacer(Modifier.height(64.dp))
         Text("আমি BLACK AI", color = Color.White, fontSize = 29.sp,
             fontWeight = FontWeight.Bold)
@@ -284,33 +268,30 @@ private fun BlackAiIntro(onFinished: () -> Unit) {
 }
 
 @Composable
-private fun AiOrb() {
-    val transition = rememberInfiniteTransition(label = "home-orb")
-    val pulse by transition.animateFloat(
-        initialValue = 0.96f, targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Reverse),
-        label = "home-pulse"
-    )
+private fun IntroStyleOrb(modifier: Modifier = Modifier.size(250.dp)) {
     Box(
-        Modifier.size(190.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }
-            .shadow(28.dp, CircleShape)
+        modifier.shadow(30.dp, CircleShape)
             .background(
-                Brush.radialGradient(listOf(Color(0xFF283E9B), Color(0xFF172554), Night)),
+                Brush.sweepGradient(
+                    listOf(Color(0xFFB8F5FF), Cyan, Violet, Color(0xFF263C9B), Color(0xFFB8F5FF))
+                ),
                 CircleShape
             ),
         contentAlignment = Alignment.Center
     ) {
         Box(
-            Modifier.size(116.dp).background(
-                Brush.linearGradient(listOf(Cyan, Violet, Color(0xFF243B83))),
+            Modifier.fillMaxSize(0.74f).background(
+                Brush.radialGradient(listOf(Color(0xFF172554), Color(0xFF080D20), Night)),
                 CircleShape
             ),
             contentAlignment = Alignment.Center
         ) {
-            Box(Modifier.size(76.dp).background(
-                Brush.radialGradient(listOf(Color(0xFF172554), Color(0xFF080D20))),
-                CircleShape
-            ))
+            Box(
+                Modifier.fillMaxSize(0.56f).background(
+                    Brush.radialGradient(listOf(Color(0xFF263C9B), Color(0xFF080D20))),
+                    CircleShape
+                )
+            )
         }
     }
 }
