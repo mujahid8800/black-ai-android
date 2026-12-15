@@ -114,6 +114,7 @@ private val Violet = Color(0xFF8B5CF6)
 @Composable
 fun BlackAiApp() {
     var showIntro by remember { mutableStateOf(true) }
+    var startBackgroundAfterPermission by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var voiceStatus by remember { mutableStateOf("মাইক্রোফোনে চাপ দিয়ে বাংলায় কথা বলো") }
     var assistantReply by remember { mutableStateOf("আমি প্রস্তুত। অ্যাপ খোলা, অ্যালার্ম বা টাইমারের নির্দেশ দিতে পারো।") }
@@ -203,8 +204,13 @@ fun BlackAiApp() {
     val microphonePermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) startVoiceRecognition()
-        else voiceStatus = "ভয়েস ব্যবহারে মাইক্রোফোনের অনুমতি দিতে হবে"
+        if (granted) {
+            if (startBackgroundAfterPermission) {
+                startBackgroundAfterPermission = false
+                ContextCompat.startForegroundService(context, Intent(context, BlackAiVoiceService::class.java))
+                voiceStatus = "BLACK AI ব্যাকগ্রাউন্ডে শুনছে। নোটিফিকেশন থেকে Stop করতে পারো।"
+            } else startVoiceRecognition()
+        } else voiceStatus = "ভয়েস ব্যবহারে মাইক্রোফোনের অনুমতি দিতে হবে"
     }
 
     MaterialTheme {
@@ -273,6 +279,28 @@ fun BlackAiApp() {
                     Spacer(Modifier.height(12.dp))
                     Text(voiceStatus, color = Cyan, fontSize = 11.sp)
                     Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
+                                    == PackageManager.PERMISSION_GRANTED) {
+                                    ContextCompat.startForegroundService(context, Intent(context, BlackAiVoiceService::class.java))
+                                    voiceStatus = "BLACK AI ব্যাকগ্রাউন্ডে শুনছে। নোটিফিকেশন থেকে Stop করতে পারো।"
+                                } else {
+                                    startBackgroundAfterPermission = true
+                                    microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF164E63))
+                        ) { Text("ব্যাকগ্রাউন্ড ভয়েস চালু") }
+                        OutlinedButton(
+                            onClick = {
+                                context.stopService(Intent(context, BlackAiVoiceService::class.java))
+                                voiceStatus = "ব্যাকগ্রাউন্ড ভয়েস বন্ধ"
+                            }
+                        ) { Text("বন্ধ") }
+                    }
                     OutlinedButton(
                         onClick = {
                             context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
