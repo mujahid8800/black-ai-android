@@ -205,12 +205,11 @@ fun BlackAiApp() {
     }
 
     val phonePermissions = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        voiceStatus = if (grants[Manifest.permission.READ_CONTACTS] == true &&
-            grants[Manifest.permission.CALL_PHONE] == true) {
-            "Contacts ও কলের অনুমতি চালু হয়েছে। এখন বলো: মাকে কল দাও।"
-        } else "Contacts ও Phone অনুমতি দিতে হবে।"
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        voiceStatus = if (granted) {
+            "Contacts অনুমতি চালু হয়েছে। এখন সেভ করা নাম বলে কল চাইতে পারো।"
+        } else "সেভ করা নাম খুঁজতে Contacts অনুমতি দিতে হবে।"
     }
 
     val microphonePermission = rememberLauncherForActivityResult(
@@ -315,10 +314,7 @@ fun BlackAiApp() {
                     }
                     OutlinedButton(
                         onClick = {
-                            phonePermissions.launch(arrayOf(
-                                Manifest.permission.READ_CONTACTS,
-                                Manifest.permission.CALL_PHONE
-                            ))
+                            phonePermissions.launch(Manifest.permission.READ_CONTACTS)
                         },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)
                     ) { Text("সেভ করা নম্বরে কলের অনুমতি") }
@@ -395,14 +391,19 @@ fun handleBlackAiCommand(context: Context, raw: String): String {
                 command.contains("song") || command.contains("music") ||
                 command.contains("play") || command.contains("চালাও") && command.contains("ইউটিউব") -> {
                 val query = command
-                    .replace("ইউটিউব", "").replace("youtube", "")
-                    .replace("গান", "").replace("সঙ্গীত", "")
-                    .replace("চালাও", "").replace("শোনাও", "")
-                    .replace("শুনাও", "").replace("প্লে", "")
-                    .replace("play", "").replace("song", "")
-                    .replace("music", "").replace("আমাকে", "")
-                    .replace("একটা", "").replace("একটি", "")
-                    .replace("দাও", "").replace("please", "")
+                    .replace("ইউটিউব", " ").replace("youtube", " ")
+                    .replace("গান", " ").replace("সঙ্গীত", " ").replace("মিউজিক", " ")
+                    .replace("চালিয়ে দাও", " ").replace("চালাও", " ")
+                    .replace("শুনিয়ে দাও", " ").replace("শোনাও", " ")
+                    .replace("শুনাও", " ").replace("শুনতে চাই", " ")
+                    .replace("বের করে দাও", " ").replace("বের কর", " ")
+                    .replace("খুঁজে দাও", " ").replace("খুঁজে", " ")
+                    .replace("প্লে করো", " ").replace("প্লে", " ")
+                    .replace("play", " ").replace("song", " ").replace("music", " ")
+                    .replace("আমাকে", " ").replace("একটা", " ").replace("একটি", " ")
+                    .replace("এর", " ").replace("র", " ")
+                    .replace("দাও", " ").replace("করো", " ").replace("কর", " ")
+                    .replace("please", " ").replace(Regex("\\s+"), " ")
                     .trim()
                     .ifBlank { "বাংলা জনপ্রিয় গান" }
                 val searchUrl = "https://www.youtube.com/results?search_query=${Uri.encode(query)}"
@@ -488,42 +489,67 @@ fun handleBlackAiCommand(context: Context, raw: String): String {
                 }
             }
             command.contains("কল") || command.contains("call") || command.contains("ডায়াল") || command.contains("ফোন কর") -> {
-                val number = Regex("[+]?\\d{6,15}").find(command)?.value
+                val number = Regex("[+]?\\\\d{6,15}").find(command)?.value
                 if (number != null) {
                     context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     "নম্বরটি Dialer-এ দিয়েছি। কল বোতাম চাপলে কল হবে।"
                 } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-                    "আগে সেভ করা নম্বরের Contacts অনুমতি চালু করো।"
+                    "আগে ‘সেভ করা নম্বরে কলের অনুমতি’ বোতামে চাপ দিয়ে Contacts অনুমতি চালু করো।"
                 } else {
-                    val person = command.replace("আমাকে", "").replace("দয়া করে", "")
-                        .replace("কল দাও", "").replace("কল করো", "").replace("ফোন করো", "")
-                        .replace("ফোন দাও", "").replace("কল", "").replace("call", "")
-                        .replace("ডায়াল", "").replace("কর", "").replace("দাও", "").trim()
-                    if (person.isBlank()) "কাকে কল করব? Contacts-এ থাকা নামটি বলো।"
+                    val person = command
+                        .replace("আমার সেভ করা নাম্বারে", " ")
+                        .replace("আমার সেভ করা নম্বরে", " ")
+                        .replace("সেভ করা নাম্বার", " ")
+                        .replace("সেভ করা নম্বর", " ")
+                        .replace("কন্টাক্টস", " ")
+                        .replace("কন্টাক্ট", " ")
+                        .replace("আমাকে", " ").replace("দয়া করে", " ")
+                        .replace("কল দাও", " ").replace("কল দিন", " ")
+                        .replace("কল করো", " ").replace("কল কর", " ")
+                        .replace("ফোন করো", " ").replace("ফোন কর", " ")
+                        .replace("ফোন দাও", " ").replace("ডায়াল", " ")
+                        .replace("কল", " ").replace("call", " ")
+                        .replace("করবে", " ").replace("কর", " ")
+                        .replace("দাও", " ").replace("দিয়ে দাও", " ")
+                        .replace("নাম্বার", " ").replace("নম্বর", " ")
+                        .replace("কে", " ").replace("র", " ")
+                        .replace(Regex("\\\\s+"), " ").trim()
+                    fun normalizeContactName(value: String): String =
+                        value.lowercase(Locale.ROOT)
+                            .replace(Regex("[^\\\\p{L}\\\\p{N}]"), "")
+                    val wanted = normalizeContactName(person)
+                    if (wanted.isBlank()) "কাকে কল করব? Contacts-এ সেভ করা ব্যক্তির নাম বলো।"
                     else {
                         val uri = ContactsContract.CommonDataKinds.Phone.CONTENT_URI
-                        val found = mutableListOf<Pair<String, String>>()
+                        val all = mutableListOf<Pair<String, String>>()
                         context.contentResolver.query(uri, arrayOf(
                             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
                             ContactsContract.CommonDataKinds.Phone.NUMBER
-                        ), "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
-                            arrayOf("%$person%"), null)?.use { rows ->
+                        ), null, null, null)?.use { rows ->
                             while (rows.moveToNext()) {
-                                val n = rows.getString(0) ?: ""
-                                val p = rows.getString(1) ?: ""
-                                if (p.isNotBlank() && found.none { it.second == p }) found.add(n to p)
+                                val displayName = rows.getString(0) ?: ""
+                                val phoneNumber = rows.getString(1) ?: ""
+                                if (displayName.isNotBlank() && phoneNumber.isNotBlank() &&
+                                    all.none { it.second == phoneNumber }) all.add(displayName to phoneNumber)
                             }
                         }
+                        val wantedTokens = person.lowercase(Locale.ROOT).split(Regex("\\\\s+"))
+                            .filter { it.length >= 2 }
+                        val found = all.filter { (displayName, _) ->
+                            val candidate = normalizeContactName(displayName)
+                            candidate.contains(wanted) || wanted.contains(candidate) ||
+                                (wantedTokens.isNotEmpty() && wantedTokens.all {
+                                    normalizeContactName(displayName).contains(normalizeContactName(it))
+                                })
+                        }
                         when {
-                            found.isEmpty() -> "Contacts-এ $person নামে কাউকে পাইনি।"
-                            found.size > 1 -> "একাধিক নম্বর পেয়েছি: ${found.take(3).joinToString { it.first }}। পুরো নামটি বলো।"
-                            ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED -> {
-                                context.startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:${found[0].second}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                "${found[0].first}-কে কল দিচ্ছি।"
-                            }
+                            found.isEmpty() -> "Contacts-এ ‘$person’ নামে কাউকে পাইনি। নামটি যেভাবে সেভ করা আছে সেভাবে বলো।"
+                            found.size > 1 -> "একাধিক মিল পেয়েছি: ${found.take(3).joinToString { it.first }}। পুরো নামটি বলো।"
                             else -> {
-                                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${found[0].second}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                "${found[0].first}-এর নম্বর Dialer-এ দিয়েছি। Phone permission চালু করো।"
+                                val selected = found.first()
+                                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${selected.second}"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                "${selected.first}-এর নম্বর Dialer-এ দিয়েছি। নিশ্চিত হয়ে কল বোতাম চাপো।"
                             }
                         }
                     }
